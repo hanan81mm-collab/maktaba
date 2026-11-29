@@ -20,6 +20,8 @@ MATERIALS = [
     "الحديث",
     "اللغة العربية",
     "الأدعية والأذكار",
+    "أقوال العلماء",
+    "كتب دينية",
     "غيرها"
 ]
 
@@ -35,12 +37,9 @@ def load_books():
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
-            # تحويل القديم: إذا كان فيه "أدعية وأذكار" بلا ال، ننقلوه للجديد
-            if "أدعية وأذكار" in data and "الأدعية والأذكار" not in data:
-                data["الأدعية والأذكار"] = data.pop("أدعية وأذكار")
-            elif "أدعية وأذكار" in data:
-                # دمج
-                for k, v in data.pop("أدعية وأذكار").items():
+            if "أدعية وأذكار" in data:
+                old = data.pop("أدعية وأذكار")
+                for k, v in old.items():
                     data.setdefault("الأدعية والأذكار", {})[k] = v
             return data
     except:
@@ -83,7 +82,7 @@ async def show_mat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard.append([InlineKeyboardButton("➕ إضافة كتاب (PDF)", callback_data=f"ab:{i}")])
     keyboard.append([InlineKeyboardButton("🖼️ إضافة بطاقة / صورة", callback_data=f"ai:{i}")])
     keyboard.append([InlineKeyboardButton("🔙 رجوع للمكتبة", callback_data="home")])
-    await query.edit_message_text(f"📚 {mat}\n\nاختاري كتاب أو أضيفي جديد:", reply_markup=InlineKeyboardMarkup(keyboard))
+    await query.edit_message_text(f"📚 {mat}\n\nاضغطي على اسم الكتاب باش يخرجلك:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def back_home(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -107,7 +106,6 @@ async def send_book(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await query.message.reply_document(document=file_id, caption=f"📖 {title}\n📚 {mat}")
     except:
         await query.message.reply_photo(photo=file_id, caption=f"📖 {title}\n📚 {mat}")
-    await query.message.reply_text("تحبي كتاب آخر؟ اكتبي /maktaba")
 
 async def ask_add_book(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
