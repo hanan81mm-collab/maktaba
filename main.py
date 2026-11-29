@@ -1,10 +1,20 @@
 import json, os
+import threading
+from flask import Flask
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
 
 TOKEN = "9275444696:AAErYMnM7qGzzr6J38Vvy2qsW1IdQfEjuWM"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATA_FILE = "books.json"
+
+app_flask = Flask(__name__)
+@app_flask.route("/")
+def home():
+    return "Library bot is running!"
+def run_flask():
+    port = int(os.environ.get("PORT", 10000))
+    app_flask.run(host="0.0.0.0", port=port)
 
 def load_books():
     try:
@@ -26,7 +36,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not keyboard:
         await update.message.reply_text("المكتبة مازال فارغة، انتظري إضافة الكتب 📖")
         return
-    await update.message.reply_text("أهلا بيك في مكتبة ورشيات 🌸\nاختاري القسم:", reply_markup=InlineKeyboardMarkup(keyboard))
+    await update.message.reply_text("أهلا بك في المكتبة العلمية 🌸\nاختاري القسم:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def show_cat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -78,6 +88,7 @@ async def receive_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(f"تمت الإضافة ✅\n📚 {cat}\n📖 {title}")
 
 if __name__ == "__main__":
+    threading.Thread(target=run_flask, daemon=True).start()
     app = ApplicationBuilder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("add", add))
