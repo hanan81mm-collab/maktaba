@@ -2,7 +2,7 @@ import json, os
 import threading
 import traceback
 from flask import Flask
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
 
 TOKEN = "9275444696:AAE4uXvcQNfhj5IhO18Qc3PAqwlsM-_PeVM"
@@ -66,13 +66,10 @@ async def is_admin(context, chat_id, user_id, chat_type):
 
 async def maktaba(update: Update, context: ContextTypes.DEFAULT_TYPE):
     keyboard = [
-        [InlineKeyboardButton("🎨 افتحي المكتبة الملونة", web_app=WebAppInfo(url=WEBAPP_URL))],
+        [InlineKeyboardButton("🎨 افتحي المكتبة الملونة", url=WEBAPP_URL)],
         [InlineKeyboardButton("📚 المكتبة العادية (أزرار)", callback_data="show_normal")],
     ]
-    await update.message.reply_text(
-        "📚 المكتبة العلمية 🌸\n\nاختاري:",
-        reply_markup=InlineKeyboardMarkup(keyboard)
-    )
+    await update.message.reply_text("📚 المكتبة العلمية 🌸\n\nاختاري:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def show_normal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
