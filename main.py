@@ -2,12 +2,13 @@ import json, os
 import threading
 import traceback
 from flask import Flask
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup, WebAppInfo
 from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
 
 TOKEN = "9275444696:AAE4uXvcQNfhj5IhO18Qc3PAqwlsM-_PeVM"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATA_FILE = "books.json"
+WEBAPP_URL = "https://www.meta.ai/share/a/10783b54-3289-4c6a-8365-511f7c88cb90"
 
 MATERIALS = [
     "أحكام التجويد",
@@ -64,11 +65,23 @@ async def is_admin(context, chat_id, user_id, chat_type):
         return False
 
 async def maktaba(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    keyboard = [
+        [InlineKeyboardButton("🎨 افتحي المكتبة الملونة", web_app=WebAppInfo(url=WEBAPP_URL))],
+        [InlineKeyboardButton("📚 المكتبة العادية (أزرار)", callback_data="show_normal")],
+    ]
+    await update.message.reply_text(
+        "📚 المكتبة العلمية 🌸\n\nاختاري:",
+        reply_markup=InlineKeyboardMarkup(keyboard)
+    )
+
+async def show_normal(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
     keyboard = []
     for i, mat in enumerate(MATERIALS):
         count = len(books.get(mat, {}))
         keyboard.append([InlineKeyboardButton(f"📚 {mat} ({count})", callback_data=f"m:{i}")])
-    await update.message.reply_text("📚 المكتبة العلمية 🌸\n\nاختاري المادة:", reply_markup=InlineKeyboardMarkup(keyboard))
+    await query.edit_message_text("📚 المكتبة العلمية 🌸\n\nاختاري المادة:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def show_mat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -164,6 +177,7 @@ if __name__ == "__main__":
         threading.Thread(target=run_flask, daemon=True).start()
         app = ApplicationBuilder().token(TOKEN).build()
         app.add_handler(CommandHandler("maktaba", maktaba))
+        app.add_handler(CallbackQueryHandler(show_normal, pattern="^show_normal$"))
         app.add_handler(CallbackQueryHandler(show_mat, pattern="^m:"))
         app.add_handler(CallbackQueryHandler(back_home, pattern="^home$"))
         app.add_handler(CallbackQueryHandler(send_book, pattern="^b:"))
