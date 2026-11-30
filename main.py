@@ -1,14 +1,15 @@
 import json, os
 import threading
 import traceback
-from flask import Flask
+from flask import Flask, jsonify
+from flask_cors import CORS
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
 
 TOKEN = "9275444696:AAE4uXvcQNfhj5IhO18Qc3PAqwlsM-_PeVM"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATA_FILE = "books.json"
-WEBAPP_URL = "https://www.meta.ai/share/a/10783b54-3289-4c6a-8365-511f7c88cb90"
+WEBAPP_URL = "https://maktaba-0tsu.onrender.com/"
 
 MATERIALS = [
     "أحكام التجويد",
@@ -27,9 +28,21 @@ MATERIALS = [
 ]
 
 app_flask = Flask(__name__)
+CORS(app_flask)
+
 @app_flask.route("/")
 def home():
     return "Library bot is running!"
+
+@app_flask.route("/api/books")
+def api_books():
+    try:
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return jsonify(data)
+    except:
+        return jsonify({m: {} for m in MATERIALS})
+
 def run_flask():
     port = int(os.environ.get("PORT", 10000))
     app_flask.run(host="0.0.0.0", port=port)
