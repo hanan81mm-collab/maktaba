@@ -10,7 +10,7 @@ TOKEN = "9275444696:AAE4uXvcQNfhj5IhO18Qc3PAqwlsM-_PeVM"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATA_FILE = "books.json"
 # حطي هنا رابط الموقع الجديد (Share) تاع المكتبة العلمية
-WEBAPP_URL = "https://www.meta.ai/share/a/6f19f21c-5857-4830-8a0a-a9cb03a45fe4"
+WEBAPP_URL = "https://www.meta.ai/prompt/e2862a65-d915-4f02-8f2b-665b35d0ee37"
 
 MATERIALS = [
     "أحكام التجويد",
