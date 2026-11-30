@@ -9,11 +9,13 @@ from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandle
 TOKEN = "9275444696:AAE4uXvcQNfhj5IhO18Qc3PAqwlsM-_PeVM"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATA_FILE = "books.json"
-WEBAPP_URL = "https://maktaba-0tsu.onrender.com/"
+# حطي هنا رابط الموقع الجديد (Share) تاع المكتبة العلمية
+WEBAPP_URL = "حطي_رابط_الموقع_الجديد_هنا"
 
 MATERIALS = [
     "أحكام التجويد",
     "أصول ورش",
+    "أحكام و أصول حفص",
     "العقيدة",
     "الفقه",
     "متون طالب العلم",
@@ -29,20 +31,20 @@ MATERIALS = [
 
 HELP_TEXT = """🌸 كيف تستعمليني أختي الغالية 🌸
 
-📚 **للطالبات:**
+📚 للطالبات:
 - اكتبي /maktaba
 - اختاري المادة (مثلا الفقه)
 - اضغطي على اسم الكتاب باش يخرجلك
 - في الملونة: اضغطي على 🎨 افتحي المكتبة الملونة
 
-➕ **للمشرفات:**
+➕ للمشرفات:
 - اكتبي /maktaba
 - اختاري المكتبة العادية
 - اختاري المادة
 - اضغطي ➕ إضافة كتاب (PDF) ولا 🖼️ إضافة بطاقة
 - ابعتي الـ PDF وفي التعليق اكتبي عنوان الكتاب فقط
 
-⚠️ **ملاحظات:**
+⚠️ ملاحظات:
 - كل مجموعة / قناة عندها مكتبتها وحدها
 - الكتب اللي تنحط في الرمادية، تبان تلقائيا في الملونة تاع نفس المجموعة
 - الإضافة غير للمشرفات، الطالبات يشوفو برك
@@ -74,8 +76,7 @@ def run_flask():
 def load_all():
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data
+            return json.load(f)
     except:
         return {}
 
