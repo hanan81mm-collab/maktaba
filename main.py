@@ -1,7 +1,7 @@
 import json, os
 import threading
 import traceback
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandler, MessageHandler, filters, ContextTypes
@@ -27,6 +27,28 @@ MATERIALS = [
     "غيرها"
 ]
 
+HELP_TEXT = """🌸 كيف تستعمليني أختي الغالية 🌸
+
+📚 **للطالبات:**
+- اكتبي /maktaba
+- اختاري المادة (مثلا الفقه)
+- اضغطي على اسم الكتاب باش يخرجلك
+- في الملونة: اضغطي على 🎨 افتحي المكتبة الملونة
+
+➕ **للمشرفات:**
+- اكتبي /maktaba
+- اختاري المكتبة العادية
+- اختاري المادة
+- اضغطي ➕ إضافة كتاب (PDF) ولا 🖼️ إضافة بطاقة
+- ابعتي الـ PDF وفي التعليق اكتبي عنوان الكتاب فقط
+
+⚠️ **ملاحظات:**
+- كل مجموعة / قناة عندها مكتبتها وحدها
+- الكتب اللي تنحط في الرمادية، تبان تلقائيا في الملونة تاع نفس المجموعة
+- الإضافة غير للمشرفات، الطالبات يشوفو برك
+- الملونة للعرض، والإضافة الأصلية في الرمادية
+"""
+
 app_flask = Flask(__name__)
 CORS(app_flask)
 
@@ -36,9 +58,11 @@ def home():
 
 @app_flask.route("/api/books")
 def api_books():
+    chat_id = request.args.get("chat_id", "global")
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
+            all_data = json.load(f)
+        data = all_data.get(str(chat_id), all_data.get("global", {m: {} for m in MATERIALS}))
         return jsonify(data)
     except:
         return jsonify({m: {} for m in MATERIALS})
@@ -47,26 +71,28 @@ def run_flask():
     port = int(os.environ.get("PORT", 10000))
     app_flask.run(host="0.0.0.0", port=port)
 
-def load_books():
+def load_all():
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
-            if "أدعية وأذكار" in data:
-                old = data.pop("أدعية وأذكار")
-                for k, v in old.items():
-                    data.setdefault("الأدعية والأذكار", {})[k] = v
             return data
     except:
-        return {m: {} for m in MATERIALS}
+        return {}
 
-def save_books(data):
+def save_all(data):
     with open(DATA_FILE, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
-books = load_books()
-for m in MATERIALS:
-    if m not in books:
-        books[m] = {}
+all_books = load_all()
+
+def get_books(chat_id):
+    key = str(chat_id)
+    if key not in all_books:
+        all_books[key] = {m: {} for m in MATERIALS}
+    for m in MATERIALS:
+        if m not in all_books[key]:
+            all_books[key][m] = {}
+    return all_books[key]
 
 async def is_admin(context, chat_id, user_id, chat_type):
     if chat_type == "private":
@@ -78,24 +104,47 @@ async def is_admin(context, chat_id, user_id, chat_type):
         return False
 
 async def maktaba(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    chat_id = update.effective_chat.id
     keyboard = [
-        [InlineKeyboardButton("🎨 افتحي المكتبة الملونة", url=WEBAPP_URL)],
+        [InlineKeyboardButton("🎨 افتحي المكتبة الملونة", url=f"{WEBAPP_URL}?chat_id={chat_id}")],
         [InlineKeyboardButton("📚 المكتبة العادية (أزرار)", callback_data="show_normal")],
+        [InlineKeyboardButton("🌸 كيف تستعمليني أختي الغالية", callback_data="help")],
     ]
     await update.message.reply_text("📚 المكتبة العلمية 🌸\n\nاختاري:", reply_markup=InlineKeyboardMarkup(keyboard))
+
+async def show_help(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    keyboard = [[InlineKeyboardButton("🔙 رجوع", callback_data="back_main")]]
+    await query.edit_message_text(HELP_TEXT, reply_markup=InlineKeyboardMarkup(keyboard))
+
+async def back_main(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    keyboard = [
+        [InlineKeyboardButton("🎨 افتحي المكتبة الملونة", url=f"{WEBAPP_URL}?chat_id={query.message.chat.id}")],
+        [InlineKeyboardButton("📚 المكتبة العادية (أزرار)", callback_data="show_normal")],
+        [InlineKeyboardButton("🌸 كيف تستعمليني أختي الغالية", callback_data="help")],
+    ]
+    await query.edit_message_text("📚 المكتبة العلمية 🌸\n\nاختاري:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def show_normal(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
+    chat_id = query.message.chat.id
+    books = get_books(chat_id)
     keyboard = []
     for i, mat in enumerate(MATERIALS):
         count = len(books.get(mat, {}))
         keyboard.append([InlineKeyboardButton(f"📚 {mat} ({count})", callback_data=f"m:{i}")])
+    keyboard.append([InlineKeyboardButton("🌸 كيف تستعمليني", callback_data="help")])
     await query.edit_message_text("📚 المكتبة العلمية 🌸\n\nاختاري المادة:", reply_markup=InlineKeyboardMarkup(keyboard))
 
 async def show_mat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
+    chat_id = query.message.chat.id
+    books = get_books(chat_id)
     i = int(query.data.split(":", 1)[1])
     mat = MATERIALS[i]
     keyboard = []
@@ -110,6 +159,8 @@ async def show_mat(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def back_home(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
+    chat_id = query.message.chat.id
+    books = get_books(chat_id)
     keyboard = []
     for i, mat in enumerate(MATERIALS):
         count = len(books.get(mat, {}))
@@ -119,6 +170,8 @@ async def back_home(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def send_book(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
     await query.answer()
+    chat_id = query.message.chat.id
+    books = get_books(chat_id)
     _, i, j = query.data.split(":")
     i = int(i); j = int(j)
     mat = MATERIALS[i]
@@ -140,6 +193,7 @@ async def ask_add_book(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     context.user_data["waiting_mat"] = mat
     context.user_data["waiting_type"] = "book"
+    context.user_data["waiting_chat"] = query.message.chat.id
     await query.message.reply_text(f"ابعتي الـ PDF الآن لمادة: {mat}\nوفي التعليق اكتبي عنوان الكتاب فقط")
 
 async def ask_add_img(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -152,6 +206,7 @@ async def ask_add_img(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     context.user_data["waiting_mat"] = mat
     context.user_data["waiting_type"] = "img"
+    context.user_data["waiting_chat"] = query.message.chat.id
     await query.message.reply_text(f"ابعتي الصورة الآن لمادة: {mat}\nوفي التعليق اكتبي عنوان البطاقة فقط")
 
 async def receive_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -159,17 +214,19 @@ async def receive_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     mat = context.user_data.get("waiting_mat")
     typ = context.user_data.get("waiting_type")
+    chat_id = context.user_data.get("waiting_chat", update.effective_chat.id)
     if not mat:
         return
+    books = get_books(chat_id)
     if update.message.document and typ == "book":
         title = (update.message.caption or "").strip()
         if not title:
             await update.message.reply_text("اكتبي في التعليق عنوان الكتاب")
             return
         books.setdefault(mat, {})[title] = update.message.document.file_id
-        save_books(books)
+        save_all(all_books)
         context.user_data["waiting_mat"] = None
-        await update.message.reply_text(f"تمت الإضافة ✅\n📚 {mat}\n📖 {title}\n\nاكتبي /maktaba باش تشوفيها")
+        await update.message.reply_text(f"تمت الإضافة ✅\n📚 {mat}\n📖 {title}\n\nاكتبي /maktaba باش تشوفيها - راح تبان في الرمادية والملونة تاع نفس المجموعة")
     elif update.message.photo and typ == "img":
         title = (update.message.caption or "").strip()
         if not title:
@@ -177,7 +234,7 @@ async def receive_file(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         file_id = update.message.photo[-1].file_id
         books.setdefault(mat, {})[title] = file_id
-        save_books(books)
+        save_all(all_books)
         context.user_data["waiting_mat"] = None
         await update.message.reply_text(f"تمت إضافة البطاقة ✅\n📚 {mat}\n🖼️ {title}\n\nاكتبي /maktaba باش تشوفيها")
 
@@ -187,6 +244,8 @@ if __name__ == "__main__":
         threading.Thread(target=run_flask, daemon=True).start()
         app = ApplicationBuilder().token(TOKEN).build()
         app.add_handler(CommandHandler("maktaba", maktaba))
+        app.add_handler(CallbackQueryHandler(show_help, pattern="^help$"))
+        app.add_handler(CallbackQueryHandler(back_main, pattern="^back_main$"))
         app.add_handler(CallbackQueryHandler(show_normal, pattern="^show_normal$"))
         app.add_handler(CallbackQueryHandler(show_mat, pattern="^m:"))
         app.add_handler(CallbackQueryHandler(back_home, pattern="^home$"))
