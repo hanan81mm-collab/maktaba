@@ -9,7 +9,7 @@ from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandle
 TOKEN = "9275444696:AAE4uXvcQNfhj5IhO18Qc3PAqwlsM-_PeVM"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATA_FILE = "books.json"
-WEBAPP_URL = "https://papaya-clafoutis-de7d89.netlify.app"
+WEBAPP_URL = "https://animated-centaur-a1fdd8.netlify.app"
 
 MATERIALS = [
     "أحكام التجويد",
