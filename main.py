@@ -9,8 +9,7 @@ from telegram.ext import ApplicationBuilder, CommandHandler, CallbackQueryHandle
 TOKEN = "9275444696:AAE4uXvcQNfhj5IhO18Qc3PAqwlsM-_PeVM"
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DATA_FILE = "books.json"
-# حطي هنا رابط Netlify تاعك
-WEBAPP_URL = "https://stupendous-mooncake-1a34a9.netlify.app"
+WEBAPP_URL = "https://papaya-clafoutis-de7d89.netlify.app"
 
 MATERIALS = [
     "أحكام التجويد",
@@ -31,23 +30,11 @@ MATERIALS = [
 
 HELP_TEXT = """🌸 كيف تستعمليني أختي الغالية 🌸
 
-🎨 تفتحيه من البوت بـ 🎨 افتحي المكتبة الملونة
-
-🌸 الملونة:
-- كل مجموعة / قناة تشوف الملونة تاعها
-- كتبي (للجميع) + كتب الرمادية تاع مجموعتها لي تندمج تلقائيا
-- برك الملونة لي نحط فيها انا هم يشوفوها
-
-⬛ الرمادية:
-- غير في تيليغرام بالأزرار
-- كل مجموعة تتحكم فيها وحدها
-- كتبها يبانو تلقائيا في الملونة تاعها برك
-- كتب المجموعة ما يشوفوهمش بعضهم بعض
-
 📚 للطالبات:
 - اكتبي /maktaba
-- اختاري المادة
+- اختاري المادة (مثلا الفقه)
 - اضغطي على اسم الكتاب باش يخرجلك
+- في الملونة: اضغطي على 🎨 افتحي المكتبة الملونة
 
 ➕ للمشرفات:
 - اكتبي /maktaba
@@ -76,15 +63,15 @@ def api_books():
     try:
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             all_data = json.load(f)
-        global_books = all_data.get("global", {m: {} for m in MATERIALS})
-        group_books = all_data.get(str(chat_id), {m: {} for m in MATERIALS})
-        merged = {}
+        # الدمج: كتبي (global) + كتب المجموعة - مدموجين
+        merged = {m: {} for m in MATERIALS}
+        glob = all_data.get("global", {})
         for m in MATERIALS:
-            merged[m] = {}
-            for title, fid in global_books.get(m, {}).items():
-                merged[m][title] = fid
-            for title, fid in group_books.get(m, {}).items():
-                merged[m][title] = fid
+            merged[m].update(glob.get(m, {}))
+        if str(chat_id) != "global":
+            grp = all_data.get(str(chat_id), {})
+            for m in MATERIALS:
+                merged[m].update(grp.get(m, {}))
         return jsonify(merged)
     except:
         return jsonify({m: {} for m in MATERIALS})
